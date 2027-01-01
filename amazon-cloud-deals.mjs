@@ -161,9 +161,9 @@ try {
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{width:1080px;height:1920px;overflow:hidden;background:radial-gradient(circle at 50% 32%,#232f3e 0%,#131921 72%,#0b0f14 100%);font-family:'Poppins','Noto Sans Telugu',sans-serif;color:#fff;position:relative}
-.top-bar{position:absolute;top:76px;left:50%;transform:translateX(-50%);background:linear-gradient(90deg,#ff9900,#ff6600);color:#111;padding:14px 40px;border-radius:999px;font-weight:800;font-size:29px;white-space:nowrap}
-.head-te{position:absolute;top:178px;left:56px;right:56px;text-align:center;font-family:'Noto Sans Telugu',sans-serif;font-weight:800;font-size:50px;line-height:1.28;color:#ffd84d}
-.head-en{position:absolute;top:318px;left:64px;right:64px;text-align:center;font-weight:700;font-size:31px;color:#e8f1f8}
+.top-bar{position:absolute;top:114px;left:50%;transform:translateX(-50%);background:linear-gradient(90deg,#ff9900,#ff6600);color:#111;padding:14px 40px;border-radius:999px;font-weight:800;font-size:28px;white-space:nowrap}
+.head-te{position:absolute;top:202px;left:56px;right:56px;text-align:center;font-family:'Noto Sans Telugu',sans-serif;font-weight:800;font-size:48px;line-height:1.26;color:#ffd84d}
+.head-en{position:absolute;top:330px;left:64px;right:64px;text-align:center;font-weight:700;font-size:30px;color:#e8f1f8}
 .card{position:absolute;top:415px;left:74px;width:932px;height:955px;background:#ffffff;border-radius:44px;box-shadow:0 30px 80px rgba(0,0,0,0.65);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:44px 48px;border:5px solid #ff9900}
 .badge-offer{position:absolute;top:-26px;right:38px;background:linear-gradient(135deg,#cc0c39,#a30629);color:#fff;font-weight:800;font-size:30px;padding:12px 30px;border-radius:999px}
 .badge-rate{position:absolute;top:-26px;left:38px;background:#232f3e;color:#ffd84d;border:3px solid #ff9900;font-weight:800;font-size:28px;padding:10px 26px;border-radius:999px}
@@ -279,8 +279,21 @@ footer{text-align:center;font-size:12px;color:#94a3b8;padding:24px 16px}
 
   const captionText = `${dealEntry.captionHook}\n👉 ${dealEntry.assocUrl}\n#AmazonFinds #TrendingDeals #ad`;
 
+  // Check if the open laptop ALREADY published a clickable-sticker Story within the last 3 hours so Cloud never duplicates it!
+  let recentLaptopStoryExists = false;
+  if (process.env.IG_BUSINESS_ID && process.env.FB_PAGE_ACCESS_TOKEN) {
+    try {
+      const stChk = await (await fetch(`https://graph.facebook.com/v21.0/${process.env.IG_BUSINESS_ID}/stories?fields=id,timestamp&access_token=${encodeURIComponent(process.env.FB_PAGE_ACCESS_TOKEN)}`)).json();
+      const newestTs = stChk?.data?.[0]?.timestamp ? Date.parse(stChk.data[0].timestamp) : 0;
+      if (newestTs && (Date.now() - newestTs) < 3 * 3600 * 1000) {
+        recentLaptopStoryExists = true;
+        console.log('Recent Story (<3h old) already live from Laptop Agent — skipping duplicate Cloud Story.');
+      }
+    } catch {}
+  }
+
   if (process.env.FB_PAGE_ID && process.env.FB_PAGE_ACCESS_TOKEN) {
-    // 3A-1. Facebook Page Feed Post (1-tap clickable affiliate link + Deal Poster)
+    // 3A-1. Facebook Deals Page Feed Post (1-tap clickable affiliate link + Deal Poster — Page is dedicated to deals!)
     try {
       const fd = new FormData();
       fd.append('source', new Blob([fs.readFileSync(posterFull)], { type: 'image/jpeg' }), `deal_${dealEntry.asin}.jpg`);
@@ -290,28 +303,29 @@ footer{text-align:center;font-size:12px;color:#94a3b8;padding:24px 16px}
       console.log('Facebook Page Feed Post HTTP:', fbRes.status);
     } catch (e) { console.warn('FB Page Feed warn:', e.message); }
 
-    // 3A-2. Facebook Page 24-Hr Status / Photo Story (POST /{page-id}/photos?published=false -> POST /{page-id}/photo_stories)
-    try {
-      const fdUnpub = new FormData();
-      fdUnpub.append('source', new Blob([fs.readFileSync(posterFull)], { type: 'image/jpeg' }), `story_${dealEntry.asin}.jpg`);
-      fdUnpub.append('published', 'false');
-      fdUnpub.append('access_token', process.env.FB_PAGE_ACCESS_TOKEN);
-      const upRes = await fetch(`https://graph.facebook.com/v21.0/${process.env.FB_PAGE_ID}/photos`, { method: 'POST', body: fdUnpub });
-      if (upRes.ok) {
-        const { id: photoId } = await upRes.json();
-        const stRes = await fetch(`https://graph.facebook.com/v21.0/${process.env.FB_PAGE_ID}/photo_stories`, {
-          method: 'POST',
-          body: new URLSearchParams({ photo_id: photoId, access_token: process.env.FB_PAGE_ACCESS_TOKEN }),
-        });
-        console.log('Facebook Page 24h Story HTTP:', stRes.status);
-      }
-    } catch (e) { console.warn('FB Page 24h Story warn:', e.message); }
+    // 3A-2. Facebook Page 24-Hr Status / Photo Story (when laptop was closed)
+    if (!recentLaptopStoryExists) {
+      try {
+        const fdUnpub = new FormData();
+        fdUnpub.append('source', new Blob([fs.readFileSync(posterFull)], { type: 'image/jpeg' }), `story_${dealEntry.asin}.jpg`);
+        fdUnpub.append('published', 'false');
+        fdUnpub.append('access_token', process.env.FB_PAGE_ACCESS_TOKEN);
+        const upRes = await fetch(`https://graph.facebook.com/v21.0/${process.env.FB_PAGE_ID}/photos`, { method: 'POST', body: fdUnpub });
+        if (upRes.ok) {
+          const { id: photoId } = await upRes.json();
+          const stRes = await fetch(`https://graph.facebook.com/v21.0/${process.env.FB_PAGE_ID}/photo_stories`, {
+            method: 'POST',
+            body: new URLSearchParams({ photo_id: photoId, access_token: process.env.FB_PAGE_ACCESS_TOKEN }),
+          });
+          console.log('Facebook Page 24h Story HTTP:', stRes.status);
+        }
+      } catch (e) { console.warn('FB Page 24h Story warn:', e.message); }
+    }
   }
 
-  if (process.env.IG_BUSINESS_ID && process.env.FB_PAGE_ACCESS_TOKEN) {
-    // Wait briefly if needed or host image via Facebook CDN URL so Instagram Graph API can fetch it immediately!
+  // STRICT USER RULE: NEVER publish Instagram Feed Posts — ONLY 24-hour Instagram Stories (media_type: 'STORIES')!
+  if (process.env.IG_BUSINESS_ID && process.env.FB_PAGE_ACCESS_TOKEN && !recentLaptopStoryExists) {
     try {
-      // Upload unpublished photo to FB Page first to get an instant public fbcdn.net image URL for Instagram Story + Post!
       const fdIgImg = new FormData();
       fdIgImg.append('source', new Blob([fs.readFileSync(posterFull)], { type: 'image/jpeg' }), `ig_${dealEntry.asin}.jpg`);
       fdIgImg.append('published', 'false');
@@ -320,7 +334,7 @@ footer{text-align:center;font-size:12px;color:#94a3b8;padding:24px 16px}
       const igImgJson = upIg.ok ? await upIg.json() : null;
       const cdnImgUrl = igImgJson?.images?.[0]?.source || dealEntry.posterPublicUrl;
 
-      // 3B-1. Instagram 24-Hr Story (Status)
+      // Instagram 24-Hr Story / Status ONLY (NEVER Feed Post!)
       const cStory = await fetch(`https://graph.facebook.com/v21.0/${process.env.IG_BUSINESS_ID}/media`, {
         method: 'POST',
         body: new URLSearchParams({ image_url: cdnImgUrl, media_type: 'STORIES', access_token: process.env.FB_PAGE_ACCESS_TOKEN }),
@@ -332,24 +346,9 @@ footer{text-align:center;font-size:12px;color:#94a3b8;padding:24px 16px}
           method: 'POST',
           body: new URLSearchParams({ creation_id: storyCreationId, access_token: process.env.FB_PAGE_ACCESS_TOKEN }),
         });
-        console.log('Instagram 24h Story Publish HTTP:', pStory.status);
+        console.log('Instagram 24h Story ONLY Publish HTTP:', pStory.status);
       }
-
-      // 3B-2. Instagram Feed Post (with affiliate link & #ad in caption)
-      const cFeed = await fetch(`https://graph.facebook.com/v21.0/${process.env.IG_BUSINESS_ID}/media`, {
-        method: 'POST',
-        body: new URLSearchParams({ image_url: cdnImgUrl, caption: captionText, access_token: process.env.FB_PAGE_ACCESS_TOKEN }),
-      });
-      if (cFeed.ok) {
-        const { id: feedCreationId } = await cFeed.json();
-        await sleep(5000);
-        const pFeed = await fetch(`https://graph.facebook.com/v21.0/${process.env.IG_BUSINESS_ID}/media_publish`, {
-          method: 'POST',
-          body: new URLSearchParams({ creation_id: feedCreationId, access_token: process.env.FB_PAGE_ACCESS_TOKEN }),
-        });
-        console.log('Instagram Feed Post Publish HTTP:', pFeed.status);
-      }
-    } catch (e) { console.warn('IG Cloud warn:', e.message); }
+    } catch (e) { console.warn('IG Story Cloud warn:', e.message); }
   }
 
   if (process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_CHANNEL_ID) {
