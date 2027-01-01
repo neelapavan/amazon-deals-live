@@ -1,6 +1,22 @@
 {
   "deals": [
     {
+      "asin": "B07F8H9NYY",
+      "category": "Daily Essentials",
+      "rank": "#4",
+      "rating": 4.5,
+      "title": "Comfort Morning Fresh Fabric Conditioner 2 L Refill Pack|| After Wash Liquid Fabric Softener - For Softness|| Shine & Long Lasting Freshness",
+      "priceWhole": "429",
+      "discount": "-8%",
+      "headlineTe": "మీ బట్టలకు రోజంతా మంచి తాజా సువాసన!",
+      "subEn": "Unbeatable softness and shine with every wash!",
+      "captionHook": "బట్టలు super soft & fresh ఉండాలంటే, 8% off deal మిస్సవ్వద్దు!",
+      "assocUrl": "https://www.amazon.in/dp/B07F8H9NYY?tag=pavan1999087-21&linkCode=ll1",
+      "posterRel": "posters/deal_B07F8H9NYY.jpg",
+      "posterPublicUrl": "https://neelapavan.github.io/amazon-deals-live/posters/deal_B07F8H9NYY.jpg",
+      "postedAt": "2027-01-01T17:41:05.544Z"
+    },
+    {
       "asin": "B0C7CD6S9F",
       "category": "Daily Essentials",
       "rank": "#3",
@@ -49,5 +65,5 @@
       "postedAt": "2027-01-01T15:49:27.393Z"
     }
   ],
-  "catIndex": 3
+  "catIndex": 4
 }
