@@ -1,6 +1,22 @@
 {
   "deals": [
     {
+      "asin": "B0C7CD6S9F",
+      "category": "Daily Essentials",
+      "rank": "#3",
+      "rating": 4.4,
+      "title": "Vim Bar - 200gm X 4 | New Superfast Vim Dishwash Bar - Removes burnt & stickiest grease with the power of 100 lemons",
+      "priceWhole": "84",
+      "discount": "-40%",
+      "headlineTe": "ప్రతి ఇంటికి కావాల్సిన అమెజాన్ బెస్ట్ సెల్లర్!",
+      "subEn": "Vim Bar - 200gm X 4 | New Superfast Vim Dishwash Bar - R",
+      "captionHook": "🔥 -40% OFF Amazon Trending Deal!",
+      "assocUrl": "https://www.amazon.in/dp/B0C7CD6S9F?tag=pavan1999087-21&linkCode=ll1",
+      "posterRel": "posters/deal_B0C7CD6S9F.jpg",
+      "posterPublicUrl": "https://neelapavan.github.io/amazon-deals-live/posters/deal_B0C7CD6S9F.jpg",
+      "postedAt": "2027-01-01T17:01:15.949Z"
+    },
+    {
       "asin": "B0CWGMLVRD",
       "category": "Daily Essentials",
       "rank": "#2",
@@ -33,5 +49,5 @@
       "postedAt": "2027-01-01T15:49:27.393Z"
     }
   ],
-  "catIndex": 2
+  "catIndex": 3
 }
