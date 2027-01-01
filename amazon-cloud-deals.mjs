@@ -193,7 +193,7 @@ body{width:1080px;height:1920px;overflow:hidden;background:radial-gradient(circl
   </div>
   <div class="cta">
     <div class="cta-t1">కింద ఉన్న Amazon లింక్ క్లిక్ చేసి ఆఫర్ చూడండి!</div>
-    <div class="cta-t2">👇 Tap Link to Order on Amazon India</div>
+    <div class="cta-t2">🔗 amazon.in/dp/${esc(picked.asin)}?tag=${esc(STORE_ID)}</div>
   </div>
   <div class="disc">#AmazonFinds #TrendingDeals #ad (Amazon Associate Link)</div>
 </body></html>`;
@@ -280,36 +280,76 @@ footer{text-align:center;font-size:12px;color:#94a3b8;padding:24px 16px}
   const captionText = `${dealEntry.captionHook}\n👉 ${dealEntry.assocUrl}\n#AmazonFinds #TrendingDeals #ad`;
 
   if (process.env.FB_PAGE_ID && process.env.FB_PAGE_ACCESS_TOKEN) {
+    // 3A-1. Facebook Page Feed Post (1-tap clickable affiliate link + Deal Poster)
     try {
       const fd = new FormData();
       fd.append('source', new Blob([fs.readFileSync(posterFull)], { type: 'image/jpeg' }), `deal_${dealEntry.asin}.jpg`);
       fd.append('message', captionText);
       fd.append('access_token', process.env.FB_PAGE_ACCESS_TOKEN);
-      const fbRes = await fetch(`https://graph.facebook.com/v21.0/${process.env.FB_PAGE_ID}/photos`, {
-        method: 'POST',
-        body: fd,
-      });
-      const fbBody = await fbRes.text();
-      console.log('Facebook Page Cloud Post HTTP:', fbRes.status, fbBody.slice(0, 180));
-    } catch (e) { console.warn('FB Page Cloud warn:', e.message); }
+      const fbRes = await fetch(`https://graph.facebook.com/v21.0/${process.env.FB_PAGE_ID}/photos`, { method: 'POST', body: fd });
+      console.log('Facebook Page Feed Post HTTP:', fbRes.status);
+    } catch (e) { console.warn('FB Page Feed warn:', e.message); }
+
+    // 3A-2. Facebook Page 24-Hr Status / Photo Story (POST /{page-id}/photos?published=false -> POST /{page-id}/photo_stories)
+    try {
+      const fdUnpub = new FormData();
+      fdUnpub.append('source', new Blob([fs.readFileSync(posterFull)], { type: 'image/jpeg' }), `story_${dealEntry.asin}.jpg`);
+      fdUnpub.append('published', 'false');
+      fdUnpub.append('access_token', process.env.FB_PAGE_ACCESS_TOKEN);
+      const upRes = await fetch(`https://graph.facebook.com/v21.0/${process.env.FB_PAGE_ID}/photos`, { method: 'POST', body: fdUnpub });
+      if (upRes.ok) {
+        const { id: photoId } = await upRes.json();
+        const stRes = await fetch(`https://graph.facebook.com/v21.0/${process.env.FB_PAGE_ID}/photo_stories`, {
+          method: 'POST',
+          body: new URLSearchParams({ photo_id: photoId, access_token: process.env.FB_PAGE_ACCESS_TOKEN }),
+        });
+        console.log('Facebook Page 24h Story HTTP:', stRes.status);
+      }
+    } catch (e) { console.warn('FB Page 24h Story warn:', e.message); }
   }
 
   if (process.env.IG_BUSINESS_ID && process.env.FB_PAGE_ACCESS_TOKEN) {
+    // Wait briefly if needed or host image via Facebook CDN URL so Instagram Graph API can fetch it immediately!
     try {
-      const cRes = await fetch(`https://graph.facebook.com/v21.0/${process.env.IG_BUSINESS_ID}/media`, {
+      // Upload unpublished photo to FB Page first to get an instant public fbcdn.net image URL for Instagram Story + Post!
+      const fdIgImg = new FormData();
+      fdIgImg.append('source', new Blob([fs.readFileSync(posterFull)], { type: 'image/jpeg' }), `ig_${dealEntry.asin}.jpg`);
+      fdIgImg.append('published', 'false');
+      fdIgImg.append('access_token', process.env.FB_PAGE_ACCESS_TOKEN);
+      const upIg = await fetch(`https://graph.facebook.com/v21.0/${process.env.FB_PAGE_ID}/photos?fields=images`, { method: 'POST', body: fdIgImg });
+      const igImgJson = upIg.ok ? await upIg.json() : null;
+      const cdnImgUrl = igImgJson?.images?.[0]?.source || dealEntry.posterPublicUrl;
+
+      // 3B-1. Instagram 24-Hr Story (Status)
+      const cStory = await fetch(`https://graph.facebook.com/v21.0/${process.env.IG_BUSINESS_ID}/media`, {
         method: 'POST',
-        body: new URLSearchParams({ image_url: dealEntry.posterPublicUrl, media_type: 'STORIES', access_token: process.env.FB_PAGE_ACCESS_TOKEN }),
+        body: new URLSearchParams({ image_url: cdnImgUrl, media_type: 'STORIES', access_token: process.env.FB_PAGE_ACCESS_TOKEN }),
       });
-      if (cRes.ok) {
-        const { id: creationId } = await cRes.json();
+      if (cStory.ok) {
+        const { id: storyCreationId } = await cStory.json();
         await sleep(5000);
-        const pRes = await fetch(`https://graph.facebook.com/v21.0/${process.env.IG_BUSINESS_ID}/media_publish`, {
+        const pStory = await fetch(`https://graph.facebook.com/v21.0/${process.env.IG_BUSINESS_ID}/media_publish`, {
           method: 'POST',
-          body: new URLSearchParams({ creation_id: creationId, access_token: process.env.FB_PAGE_ACCESS_TOKEN }),
+          body: new URLSearchParams({ creation_id: storyCreationId, access_token: process.env.FB_PAGE_ACCESS_TOKEN }),
         });
-        console.log('Instagram Cloud Story Publish HTTP:', pRes.status);
+        console.log('Instagram 24h Story Publish HTTP:', pStory.status);
       }
-    } catch (e) { console.warn('IG Cloud Story warn:', e.message); }
+
+      // 3B-2. Instagram Feed Post (with affiliate link & #ad in caption)
+      const cFeed = await fetch(`https://graph.facebook.com/v21.0/${process.env.IG_BUSINESS_ID}/media`, {
+        method: 'POST',
+        body: new URLSearchParams({ image_url: cdnImgUrl, caption: captionText, access_token: process.env.FB_PAGE_ACCESS_TOKEN }),
+      });
+      if (cFeed.ok) {
+        const { id: feedCreationId } = await cFeed.json();
+        await sleep(5000);
+        const pFeed = await fetch(`https://graph.facebook.com/v21.0/${process.env.IG_BUSINESS_ID}/media_publish`, {
+          method: 'POST',
+          body: new URLSearchParams({ creation_id: feedCreationId, access_token: process.env.FB_PAGE_ACCESS_TOKEN }),
+        });
+        console.log('Instagram Feed Post Publish HTTP:', pFeed.status);
+      }
+    } catch (e) { console.warn('IG Cloud warn:', e.message); }
   }
 
   if (process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_CHANNEL_ID) {
