@@ -1,6 +1,22 @@
 {
   "deals": [
     {
+      "asin": "B0CWGMLVRD",
+      "category": "Daily Essentials",
+      "rank": "#2",
+      "rating": 4.3,
+      "title": "Godrej Fab Liquid Detergent Refill Pouch for Machine & Bucket Wash (800g) (Pack of 1)",
+      "priceWhole": "80",
+      "discount": "-18%",
+      "headlineTe": "తక్కువ ధరలో బట్టలకి సూపర్ మెరుపు!",
+      "subEn": "Bright clothes with flat 18% off deal!",
+      "captionHook": "Super shine for clothes! Flat 18% off ఇప్పుడే ఆర్డర్ చేయండి.",
+      "assocUrl": "https://www.amazon.in/dp/B0CWGMLVRD?tag=pavan1999087-21&linkCode=ll1",
+      "posterRel": "posters/deal_B0CWGMLVRD.jpg",
+      "posterPublicUrl": "https://neelapavan.github.io/amazon-deals-live/posters/deal_B0CWGMLVRD.jpg",
+      "postedAt": "2027-01-01T16:59:04.079Z"
+    },
+    {
       "asin": "B078HC9V8B",
       "category": "Daily Essentials",
       "rank": "#1",
@@ -17,5 +33,5 @@
       "postedAt": "2027-01-01T15:49:27.393Z"
     }
   ],
-  "catIndex": 1
+  "catIndex": 2
 }
