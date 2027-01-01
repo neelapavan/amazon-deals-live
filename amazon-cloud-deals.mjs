@@ -16,12 +16,14 @@ const GEMINI_KEY = (process.env.GEMINI_API_KEY || '').trim();
 const PUBLIC_SITE_URL = process.env.PUBLIC_SITE_URL || 'https://neelapavan.github.io/amazon-deals-live';
 
 const CATEGORIES = [
+  { name: 'Electronics & Smart Gadgets', url: 'https://www.amazon.in/gp/bestsellers/electronics' },
   { name: 'Home & Kitchen', url: 'https://www.amazon.in/gp/bestsellers/kitchen' },
+  { name: 'Electronics Trending Spikes', url: 'https://www.amazon.in/gp/movers-and-shakers/electronics' },
   { name: 'Daily Essentials', url: 'https://www.amazon.in/gp/bestsellers/hpc' },
+  { name: 'Computers & Tech Accessories', url: 'https://www.amazon.in/gp/bestsellers/computers' },
   { name: 'Beauty & Personal Care', url: 'https://www.amazon.in/gp/bestsellers/beauty' },
   { name: 'Kitchen Trending Spikes', url: 'https://www.amazon.in/gp/movers-and-shakers/kitchen' },
   { name: 'Smart Home & Organizers', url: 'https://www.amazon.in/gp/bestsellers/home-improvement' },
-  { name: 'Electronics & Gadgets', url: 'https://www.amazon.in/gp/bestsellers/electronics' },
 ];
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
