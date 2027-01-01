@@ -281,11 +281,16 @@ footer{text-align:center;font-size:12px;color:#94a3b8;padding:24px 16px}
 
   if (process.env.FB_PAGE_ID && process.env.FB_PAGE_ACCESS_TOKEN) {
     try {
+      const fd = new FormData();
+      fd.append('source', new Blob([fs.readFileSync(posterFull)], { type: 'image/jpeg' }), `deal_${dealEntry.asin}.jpg`);
+      fd.append('message', captionText);
+      fd.append('access_token', process.env.FB_PAGE_ACCESS_TOKEN);
       const fbRes = await fetch(`https://graph.facebook.com/v21.0/${process.env.FB_PAGE_ID}/photos`, {
         method: 'POST',
-        body: new URLSearchParams({ url: dealEntry.posterPublicUrl, message: captionText, access_token: process.env.FB_PAGE_ACCESS_TOKEN }),
+        body: fd,
       });
-      console.log('Facebook Page Cloud Post HTTP:', fbRes.status);
+      const fbBody = await fbRes.text();
+      console.log('Facebook Page Cloud Post HTTP:', fbRes.status, fbBody.slice(0, 180));
     } catch (e) { console.warn('FB Page Cloud warn:', e.message); }
   }
 
