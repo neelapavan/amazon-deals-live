@@ -2,9 +2,9 @@ name: Cloud Amazon Trending Deals Agent (3x Daily — 9:30 AM, 1:30 PM & 5:00 PM
 
 on:
   schedule:
-    - cron: '0 4 * * *'
-    - cron: '0 8 * * *'
-    - cron: '30 11 * * *'
+    - cron: '15 4 * * *'
+    - cron: '15 8 * * *'
+    - cron: '45 11 * * *'
   workflow_dispatch: {}
 
 permissions:
