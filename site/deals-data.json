@@ -1,6 +1,22 @@
 {
   "deals": [
     {
+      "asin": "B098NS6PVG",
+      "category": "Computers & Tech Accessories",
+      "rank": "#1",
+      "rating": 4.1,
+      "title": "Ambrane Unbreakable 3A Fast Charging 1.5m Braided Type C Cable for Smartphones, Tablets & other Type C devices, 480Mbps Data Sync, Quick Charge 3.0 (RCT15A, Black)",
+      "priceWhole": "139",
+      "discount": "-60%",
+      "headlineTe": "అసలు తెగని ఫాస్ట్ ఛార్జింగ్ టైప్-సి కేబుల్!",
+      "subEn": "Heavy-duty fast charging cable at 60% off!",
+      "captionHook": "Flat 60% OFF! ఈ ఫాస్ట్ ఛార్జింగ్ కేబుల్ మిస్ అవ్వద్దు!",
+      "assocUrl": "https://www.amazon.in/dp/B098NS6PVG?tag=pavan1999087-21&linkCode=ll1",
+      "posterRel": "posters/deal_B098NS6PVG.jpg",
+      "posterPublicUrl": "https://neelapavan.github.io/amazon-deals-live/posters/deal_B098NS6PVG.jpg",
+      "postedAt": "2027-01-02T10:36:25.108Z"
+    },
+    {
       "asin": "B07F8H9NYY",
       "category": "Daily Essentials",
       "rank": "#4",
@@ -65,5 +81,5 @@
       "postedAt": "2027-01-01T15:49:27.393Z"
     }
   ],
-  "catIndex": 4
+  "catIndex": 5
 }
