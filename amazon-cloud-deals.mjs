@@ -15,16 +15,38 @@ const CHROME = process.env.CHROME_BIN || (process.platform === 'win32' ? 'C:\\Pr
 const GEMINI_KEY = (process.env.GEMINI_API_KEY || '').trim();
 const PUBLIC_SITE_URL = process.env.PUBLIC_SITE_URL || 'https://neelapavan.github.io/amazon-deals-live';
 
-const CATEGORIES = [
-  { name: 'Electronics & Smart Gadgets', url: 'https://www.amazon.in/gp/bestsellers/electronics' },
-  { name: 'Home & Kitchen', url: 'https://www.amazon.in/gp/bestsellers/kitchen' },
-  { name: 'Electronics Trending Spikes', url: 'https://www.amazon.in/gp/movers-and-shakers/electronics' },
-  { name: 'Daily Essentials', url: 'https://www.amazon.in/gp/bestsellers/hpc' },
-  { name: 'Computers & Tech Accessories', url: 'https://www.amazon.in/gp/bestsellers/computers' },
-  { name: 'Beauty & Personal Care', url: 'https://www.amazon.in/gp/bestsellers/beauty' },
-  { name: 'Kitchen Trending Spikes', url: 'https://www.amazon.in/gp/movers-and-shakers/kitchen' },
-  { name: 'Smart Home & Organizers', url: 'https://www.amazon.in/gp/bestsellers/home-improvement' },
+const DEALS_PER_RUN = 5;
+const MIN_PRICE_INR = 349; // Skip cheap ₹99-₹299 items so every sale earns meaningful ₹₹₹ commission!
+const SEED_POSTED_ASINS = [
+  'B0821PN8L4', 'B0FMDL81GS', 'B0GPN9R146', 'B098NS6PVG',
+  'B07F8H9NYY', 'B0C7CD6S9F', 'B0CWGMLVRD', 'B078HC9V8B',
 ];
+const SEED_TITLE_KEYS = [
+  'presto garbage bags', 'oneplus nord buds', 'happi planet magic', 'ambrane unbreakable fast',
+  'comfort morning fresh', 'vim bar superfast', 'godrej fab liquid', 'exo dishwash bar',
+];
+// Block Amazon's 0.5%-1% Smartphone trap, bullion, gift cards, and cheap household consumables!
+const LOW_COMM_RE = /\b(smartphone|5g mobile|5g phone|iphone \d|galaxy s2|redmi note|gold coin|silver coin|gift card|e-gift|voucher|dishwash|detergent|garbage bag|trash bag|fabric conditioner|floor cleaner|toilet cleaner|soap|shampoo)\b/i;
+
+// 90% High-Payout Electronics, Audio, Wearables, Computer Tech & Smart Electronic Appliances (4% - 9% × High ₹ Ticket!)
+const CATEGORIES = [
+  { name: 'Audio, TWS Earbuds & Speakers', url: 'https://www.amazon.in/gp/bestsellers/electronics/1388921031' },
+  { name: 'Smartwatches & Wearable Tech', url: 'https://www.amazon.in/gp/bestsellers/electronics/11599648031' },
+  { name: 'Computers, Laptop Stands & Peripherals', url: 'https://www.amazon.in/gp/bestsellers/computers' },
+  { name: 'Small Kitchen Electronic Appliances (Up to 9%)', url: 'https://www.amazon.in/gp/bestsellers/kitchen/4951860031' },
+  { name: 'Electronics Movers & Shakers (Viral Tech)', url: 'https://www.amazon.in/gp/movers-and-shakers/electronics' },
+  { name: 'Power Banks, GaN Chargers & Tech Gear', url: 'https://www.amazon.in/gp/bestsellers/electronics/1389402031' },
+  { name: 'Car & Bike Electronic Gadgets (Dashcams/Inflators)', url: 'https://www.amazon.in/gp/bestsellers/automotive/5257496031' },
+  { name: 'Smart Home, Security Cameras & LED Tech', url: 'https://www.amazon.in/gp/bestsellers/electronics/1389375031' },
+  { name: 'Personal Grooming Electronics (Trimmers/Stylers)', url: 'https://www.amazon.in/gp/bestsellers/hpc/1374407031' },
+  { name: 'Laptop Backpacks & Tech Organizers (9% Comm)', url: 'https://www.amazon.in/gp/bestsellers/computers/1375464031' },
+];
+
+function makeTitleKey(title) {
+  const stop = new Set(['amazon', 'brand', 'with', 'pack', 'for', 'and', 'the', 'new', 'combo', 'set', 'upto', 'hours', 'free', 'refill', 'pouch', 'men', 'women', 'unisex']);
+  const words = String(title || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter((w) => w.length >= 3 && !stop.has(w) && !/^\d+$/.test(w));
+  return words.slice(0, 3).join(' ');
+}
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const readJson = (f, fb) => (fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : fb);
@@ -69,15 +91,48 @@ Return STRICT JSON:
   };
 }
 
-const state = readJson(STATE_FILE, { deals: [], catIndex: 0 });
-if (process.env.GITHUB_EVENT_NAME === 'schedule' && state.deals?.[0]?.postedAt) {
-  const ageMs = Date.now() - Date.parse(state.deals[0].postedAt);
-  if (ageMs >= 0 && ageMs < 2 * 3600 * 1000) {
-    console.log(`Primary cron window already published a deal ${Math.round(ageMs / 60000)}m ago — backup tick exiting cleanly.`);
-    process.exit(0);
+const state = readJson(STATE_FILE, { deals: [], allPostedAsins: [], allTitleKeys: [], catIndex: 0 });
+if (process.env.GITHUB_EVENT_NAME === 'schedule') {
+  if (state.deals?.[0]?.postedAt) {
+    const ageMs = Date.now() - Date.parse(state.deals[0].postedAt);
+    if (ageMs >= 0 && ageMs < 2 * 3600 * 1000) {
+      console.log(`Primary cron window already published a deal ${Math.round(ageMs / 60000)}m ago — backup tick exiting cleanly.`);
+      process.exit(0);
+    }
+  }
+  // Also skip if open Laptop already published an Instagram/Facebook Story within the last 2 hours!
+  if (process.env.IG_BUSINESS_ID && process.env.FB_PAGE_ACCESS_TOKEN) {
+    try {
+      const stChk = await (await fetch(`https://graph.facebook.com/v21.0/${process.env.IG_BUSINESS_ID}/stories?fields=id,timestamp&access_token=${encodeURIComponent(process.env.FB_PAGE_ACCESS_TOKEN)}`)).json();
+      const newestTs = stChk?.data?.[0]?.timestamp ? Date.parse(stChk.data[0].timestamp) : 0;
+      if (newestTs && (Date.now() - newestTs) < 2 * 3600 * 1000) {
+        console.log('Open laptop already published a clickable-sticker Story <2h ago — Cloud skipping duplicate slot.');
+        process.exit(0);
+      }
+    } catch {}
   }
 }
-const postedSet = new Set((state.deals || []).map((d) => d.asin));
+
+const postedSet = new Set([
+  ...SEED_POSTED_ASINS,
+  ...(state.deals || []).map((d) => d.asin),
+  ...(state.allPostedAsins || []),
+]);
+const titleKeysSet = new Set([
+  ...SEED_TITLE_KEYS,
+  ...(state.deals || []).map((d) => makeTitleKey(d.title)).filter(Boolean),
+  ...(state.allTitleKeys || []),
+]);
+
+// Also sync recent Facebook Page post messages so anything Laptop posted is never repeated by Cloud!
+if (process.env.FB_PAGE_ID && process.env.FB_PAGE_ACCESS_TOKEN) {
+  try {
+    const fbp = await (await fetch(`https://graph.facebook.com/v21.0/${process.env.FB_PAGE_ID}/published_posts?limit=40&fields=message&access_token=${encodeURIComponent(process.env.FB_PAGE_ACCESS_TOKEN)}`)).json();
+    for (const post of fbp.data || []) {
+      for (const m of (post.message || '').matchAll(/\/dp\/([A-Z0-9]{10})/gi)) postedSet.add(m[1].toUpperCase());
+    }
+  } catch {}
+}
 
 const browser = await puppeteer.launch({
   executablePath: CHROME,
@@ -85,16 +140,16 @@ const browser = await puppeteer.launch({
   args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage', '--allow-file-access-from-files'],
 });
 
-let picked = null;
+const pickedDeals = [];
 try {
   const page = await browser.newPage();
   await page.setViewport({ width: 1366, height: 950 });
   await page.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36');
 
-  for (let off = 0; off < CATEGORIES.length; off++) {
-    const cat = CATEGORIES[(state.catIndex + off) % CATEGORIES.length];
-    await page.goto(cat.url, { waitUntil: 'domcontentloaded', timeout: 45000 });
-    await sleep(3200);
+  for (let off = 0; off < CATEGORIES.length && pickedDeals.length < DEALS_PER_RUN; off++) {
+    const cat = CATEGORIES[((state.catIndex || 0) + off) % CATEGORIES.length];
+    await page.goto(cat.url, { waitUntil: 'domcontentloaded', timeout: 45000 }).catch(() => {});
+    await sleep(3000);
 
     const list = await page.evaluate(() => {
       const cards = [...document.querySelectorAll('[data-asin], #gridItemRoot')];
@@ -112,58 +167,78 @@ try {
         out.push({ asin, title, rating, rank });
       }
       return out;
-    });
+    }).catch(() => []);
 
     const unique = [...new Map(list.map((x) => [x.asin, x])).values()];
-    const fresh = unique.find((x) => !postedSet.has(x.asin));
-    if (!fresh) continue;
+    const candidates = unique.filter((x) => {
+      if (postedSet.has(x.asin)) return false;
+      if (LOW_COMM_RE.test(x.title)) return false;
+      const tk = makeTitleKey(x.title);
+      if (tk && titleKeysSet.has(tk)) return false;
+      return true;
+    }).slice(0, 3);
 
-    await page.goto(`https://www.amazon.in/dp/${fresh.asin}`, { waitUntil: 'domcontentloaded', timeout: 45000 });
-    await sleep(3200);
+    for (const fresh of candidates) {
+      await page.goto(`https://www.amazon.in/dp/${fresh.asin}`, { waitUntil: 'domcontentloaded', timeout: 45000 }).catch(() => {});
+      await sleep(2800);
 
-    await page.evaluate(() => {
-      for (const el of document.querySelectorAll('[id*="ssf"], [class*="ssf"], [id*="wishlist"], .maple-banner')) {
-        el.style.display = 'none';
-      }
-    }).catch(() => {});
+      await page.evaluate(() => {
+        for (const el of document.querySelectorAll('[id*="ssf"], [class*="ssf"], [id*="wishlist"], .maple-banner')) {
+          el.style.display = 'none';
+        }
+      }).catch(() => {});
 
-    const details = await page.evaluate(() => ({
-      fullTitle: (document.querySelector('#productTitle')?.innerText || '').trim(),
-      priceWhole: (document.querySelector('.a-price-whole')?.innerText || '').replace(/[^\d,]/g, '').trim(),
-      discount: (document.querySelector('.savingsPercentage')?.innerText || '').trim(),
-      reviews: (document.querySelector('#acrCustomerReviewText')?.innerText || '').trim(),
-    }));
+      const details = await page.evaluate(() => ({
+        fullTitle: (document.querySelector('#productTitle')?.innerText || '').trim(),
+        priceWhole: (document.querySelector('.a-price-whole')?.innerText || '').replace(/[^\d,]/g, '').trim(),
+        discount: (document.querySelector('.savingsPercentage')?.innerText || '').trim(),
+        reviews: (document.querySelector('#acrCustomerReviewText')?.innerText || '').trim(),
+      })).catch(() => ({}));
 
-    const imgHandle = await page.$('#landingImage, #imgTagWrapperId img');
-    if (!imgHandle) continue;
-    const rawProdPng = path.join(POSTERS_DIR, `prod_${fresh.asin}.png`);
-    await imgHandle.screenshot({ path: rawProdPng });
+      const finalTitle = details.fullTitle || fresh.title;
+      if (LOW_COMM_RE.test(finalTitle)) continue;
+      const numericPrice = parseInt(String(details.priceWhole || '0').replace(/,/g, ''), 10) || 0;
+      if (numericPrice > 0 && numericPrice < MIN_PRICE_INR) continue;
+      const tk = makeTitleKey(finalTitle);
+      if (tk && titleKeysSet.has(tk)) continue;
 
-    picked = {
-      asin: fresh.asin,
-      category: cat.name,
-      rank: fresh.rank,
-      rating: fresh.rating,
-      title: details.fullTitle || fresh.title,
-      priceWhole: details.priceWhole,
-      discount: details.discount,
-      reviews: details.reviews,
-      assocUrl: `https://www.amazon.in/dp/${fresh.asin}?tag=${encodeURIComponent(STORE_ID)}&linkCode=ll1`,
-      rawProdPng,
-    };
-    break;
+      const imgHandle = await page.$('#landingImage, #imgTagWrapperId img');
+      if (!imgHandle) continue;
+      const rawProdPng = path.join(POSTERS_DIR, `prod_${fresh.asin}.png`);
+      await imgHandle.screenshot({ path: rawProdPng });
+
+      postedSet.add(fresh.asin);
+      if (tk) titleKeysSet.add(tk);
+
+      pickedDeals.push({
+        asin: fresh.asin,
+        category: cat.name.replace(/\s*\([^)]*\)/, ''),
+        rank: fresh.rank,
+        rating: fresh.rating,
+        title: finalTitle,
+        priceWhole: details.priceWhole,
+        discount: details.discount,
+        reviews: details.reviews,
+        assocUrl: `https://www.amazon.in/dp/${fresh.asin}?tag=${encodeURIComponent(STORE_ID)}&linkCode=ll1`,
+        rawProdPng,
+      });
+      console.log(`[Cloud Picked ${pickedDeals.length}/${DEALS_PER_RUN}] ${fresh.asin} | ${cat.name} | ${finalTitle.slice(0, 52)}`);
+      break; // Move to next high-commission category so all 5 deals span 5 different categories!
+    }
   }
 
-  if (!picked) throw new Error('No fresh trending Amazon product found');
+  if (!pickedDeals.length) throw new Error('No fresh trending Amazon products found');
 
-  const copy = await writeBilingualCopy(picked);
-  const posterRel = `posters/deal_${picked.asin}.jpg`;
-  const posterFull = path.join(SITE_DIR, posterRel);
-  const prodUrl = pathToFileURL(picked.rawProdPng).href;
-  const offerBadge = picked.discount ? `🔥 ${picked.discount} OFF DEAL!` : `🏆 ${picked.rank} BESTSELLER`;
-  const priceText = picked.priceWhole ? `₹${picked.priceWhole} (Check Live Offer 👇)` : 'Check Live Offer 👇';
+  const newEntries = [];
+  for (const picked of pickedDeals) {
+    const copy = await writeBilingualCopy(picked);
+    const posterRel = `posters/deal_${picked.asin}.jpg`;
+    const posterFull = path.join(SITE_DIR, posterRel);
+    const prodUrl = pathToFileURL(picked.rawProdPng).href;
+    const offerBadge = picked.discount ? `🔥 ${picked.discount} OFF DEAL!` : `🏆 ${picked.rank} BESTSELLER`;
+    const priceText = picked.priceWhole ? `₹${picked.priceWhole} (Check Live Offer 👇)` : 'Check Live Offer 👇';
 
-  const posterHtml = `<!DOCTYPE html><html><head><meta charset="utf-8">
+    const posterHtml = `<!DOCTYPE html><html><head><meta charset="utf-8">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Telugu:wght@700;800&family=Poppins:wght@700;800&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -205,40 +280,44 @@ body{width:1080px;height:1920px;overflow:hidden;background:radial-gradient(circl
   <div class="disc">#AmazonFinds #TrendingDeals #ad (Amazon Associate Link)</div>
 </body></html>`;
 
-  const tmpCardHtml = path.join(POSTERS_DIR, `_tmp_${picked.asin}.html`);
-  fs.writeFileSync(tmpCardHtml, posterHtml, 'utf8');
-  const cardPage = await browser.newPage();
-  await cardPage.setViewport({ width: 1080, height: 1920, deviceScaleFactor: 1 });
-  await cardPage.goto(pathToFileURL(tmpCardHtml).href, { waitUntil: 'networkidle0', timeout: 30000 }).catch(() => {});
-  await cardPage.evaluate(() => document.fonts.ready);
-  await cardPage.screenshot({ path: posterFull, type: 'jpeg', quality: 91 });
-  await cardPage.close();
-  try { fs.unlinkSync(tmpCardHtml); fs.unlinkSync(picked.rawProdPng); } catch {}
+    const tmpCardHtml = path.join(POSTERS_DIR, `_tmp_${picked.asin}.html`);
+    fs.writeFileSync(tmpCardHtml, posterHtml, 'utf8');
+    const cardPage = await browser.newPage();
+    await cardPage.setViewport({ width: 1080, height: 1920, deviceScaleFactor: 1 });
+    await cardPage.goto(pathToFileURL(tmpCardHtml).href, { waitUntil: 'networkidle0', timeout: 30000 }).catch(() => {});
+    await cardPage.evaluate(() => document.fonts.ready);
+    await cardPage.screenshot({ path: posterFull, type: 'jpeg', quality: 91 });
+    await cardPage.close();
+    try { fs.unlinkSync(tmpCardHtml); fs.unlinkSync(picked.rawProdPng); } catch {}
 
-  const dealEntry = {
-    asin: picked.asin,
-    category: picked.category,
-    rank: picked.rank,
-    rating: picked.rating,
-    title: picked.title,
-    priceWhole: picked.priceWhole,
-    discount: picked.discount,
-    headlineTe: copy.headlineTe,
-    subEn: copy.subEn,
-    captionHook: copy.captionHook,
-    assocUrl: picked.assocUrl,
-    posterRel,
-    posterPublicUrl: `${PUBLIC_SITE_URL}/${posterRel}`,
-    postedAt: new Date().toISOString(),
-  };
+    newEntries.push({
+      asin: picked.asin,
+      category: picked.category,
+      rank: picked.rank,
+      rating: picked.rating,
+      title: picked.title,
+      priceWhole: picked.priceWhole,
+      discount: picked.discount,
+      headlineTe: copy.headlineTe,
+      subEn: copy.subEn,
+      captionHook: copy.captionHook,
+      assocUrl: picked.assocUrl,
+      posterRel,
+      posterFull,
+      posterPublicUrl: `${PUBLIC_SITE_URL}/${posterRel}`,
+      postedAt: new Date().toISOString(),
+    });
+  }
 
-  const updatedDeals = [dealEntry, ...(state.deals || [])];
-  for (const old of updatedDeals.slice(36)) {
+  const updatedDeals = [...newEntries, ...(state.deals || [])];
+  for (const old of updatedDeals.slice(60)) {
     const oldP = path.join(SITE_DIR, old.posterRel || '');
     if (fs.existsSync(oldP)) { try { fs.unlinkSync(oldP); } catch {} }
   }
-  state.deals = updatedDeals.slice(0, 36);
-  state.catIndex = ((state.catIndex || 0) + 1) % CATEGORIES.length;
+  state.deals = updatedDeals.slice(0, 60);
+  state.allPostedAsins = [...postedSet].slice(-5000);
+  state.allTitleKeys = [...titleKeysSet].slice(-5000);
+  state.catIndex = ((state.catIndex || 0) + pickedDeals.length) % CATEGORIES.length;
   fs.writeFileSync(STATE_FILE, JSON.stringify(state, null, 2) + '\n', 'utf8');
 
   const istStr = new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' });
@@ -275,87 +354,62 @@ footer{text-align:center;font-size:12px;color:#94a3b8;padding:24px 16px}
 </style></head><body>
 <header>
   <h1>🔥 Today's Trending Amazon India Bestsellers</h1>
-  <p>Auto-updated 3× Daily (${esc(istStr)} IST) • Handpicked Top-Rated Deals</p>
+  <p>Auto-updated 3× Daily (${esc(istStr)} IST) • 5 Fresh Curated Deals Every Batch</p>
 </header>
 <main class="grid">${cardsMarkup}</main>
 <footer>As an Amazon Associate I earn from qualifying purchases (#ad). Prices and availability are accurate as of the time posted and subject to change on Amazon.in.</footer>
 </body></html>`;
 
   fs.writeFileSync(path.join(SITE_DIR, 'index.html'), indexHtml, 'utf8');
-  console.log(`Cloud Deal Ready: ${dealEntry.asin} | ${dealEntry.assocUrl}`);
+  console.log(`Cloud Batch Ready (${newEntries.length} fresh deals): ${newEntries.map((x) => x.asin).join(', ')}`);
 
-  const captionText = `${dealEntry.captionHook}\n👉 ${dealEntry.assocUrl}\n#AmazonFinds #TrendingDeals #ad`;
+  // Publish all 5 fresh deals to Facebook Page + Facebook 24h Status + Instagram 24h Status ONLY (NEVER Instagram Feed Posts!)
+  for (const dealEntry of newEntries) {
+    const captionText = `${dealEntry.captionHook}\n👉 ${dealEntry.assocUrl}\n#AmazonFinds #TrendingDeals #ad`;
 
-  // Check if the open laptop ALREADY published a clickable-sticker Story within the last 3 hours so Cloud never duplicates it!
-  let recentLaptopStoryExists = false;
-  if (process.env.IG_BUSINESS_ID && process.env.FB_PAGE_ACCESS_TOKEN) {
-    try {
-      const stChk = await (await fetch(`https://graph.facebook.com/v21.0/${process.env.IG_BUSINESS_ID}/stories?fields=id,timestamp&access_token=${encodeURIComponent(process.env.FB_PAGE_ACCESS_TOKEN)}`)).json();
-      const newestTs = stChk?.data?.[0]?.timestamp ? Date.parse(stChk.data[0].timestamp) : 0;
-      if (newestTs && (Date.now() - newestTs) < 3 * 3600 * 1000) {
-        recentLaptopStoryExists = true;
-        console.log('Recent Story (<3h old) already live from Laptop Agent — skipping duplicate Cloud Story.');
-      }
-    } catch {}
-  }
+    if (process.env.FB_PAGE_ID && process.env.FB_PAGE_ACCESS_TOKEN) {
+      try {
+        const fd = new FormData();
+        fd.append('source', new Blob([fs.readFileSync(dealEntry.posterFull)], { type: 'image/jpeg' }), `deal_${dealEntry.asin}.jpg`);
+        fd.append('message', captionText);
+        fd.append('access_token', process.env.FB_PAGE_ACCESS_TOKEN);
+        const fbRes = await fetch(`https://graph.facebook.com/v21.0/${process.env.FB_PAGE_ID}/photos`, { method: 'POST', body: fd });
+        console.log(`[${dealEntry.asin}] Facebook Page Post HTTP:`, fbRes.status);
+      } catch (e) { console.warn('FB Page Feed warn:', e.message); }
 
-  if (process.env.FB_PAGE_ID && process.env.FB_PAGE_ACCESS_TOKEN) {
-    // 3A-1. Facebook Deals Page Feed Post (1-tap clickable affiliate link + Deal Poster — Page is dedicated to deals!)
-    try {
-      const fd = new FormData();
-      fd.append('source', new Blob([fs.readFileSync(posterFull)], { type: 'image/jpeg' }), `deal_${dealEntry.asin}.jpg`);
-      fd.append('message', captionText);
-      fd.append('access_token', process.env.FB_PAGE_ACCESS_TOKEN);
-      const fbRes = await fetch(`https://graph.facebook.com/v21.0/${process.env.FB_PAGE_ID}/photos`, { method: 'POST', body: fd });
-      console.log('Facebook Page Feed Post HTTP:', fbRes.status);
-    } catch (e) { console.warn('FB Page Feed warn:', e.message); }
-
-    // 3A-2. Facebook Page 24-Hr Status / Photo Story (when laptop was closed)
-    if (!recentLaptopStoryExists) {
       try {
         const fdUnpub = new FormData();
-        fdUnpub.append('source', new Blob([fs.readFileSync(posterFull)], { type: 'image/jpeg' }), `story_${dealEntry.asin}.jpg`);
+        fdUnpub.append('source', new Blob([fs.readFileSync(dealEntry.posterFull)], { type: 'image/jpeg' }), `story_${dealEntry.asin}.jpg`);
         fdUnpub.append('published', 'false');
         fdUnpub.append('access_token', process.env.FB_PAGE_ACCESS_TOKEN);
-        const upRes = await fetch(`https://graph.facebook.com/v21.0/${process.env.FB_PAGE_ID}/photos`, { method: 'POST', body: fdUnpub });
+        const upRes = await fetch(`https://graph.facebook.com/v21.0/${process.env.FB_PAGE_ID}/photos?fields=id,images`, { method: 'POST', body: fdUnpub });
         if (upRes.ok) {
-          const { id: photoId } = await upRes.json();
+          const upJson = await upRes.json();
           const stRes = await fetch(`https://graph.facebook.com/v21.0/${process.env.FB_PAGE_ID}/photo_stories`, {
             method: 'POST',
-            body: new URLSearchParams({ photo_id: photoId, access_token: process.env.FB_PAGE_ACCESS_TOKEN }),
+            body: new URLSearchParams({ photo_id: upJson.id, access_token: process.env.FB_PAGE_ACCESS_TOKEN }),
           });
-          console.log('Facebook Page 24h Story HTTP:', stRes.status);
+          console.log(`[${dealEntry.asin}] Facebook 24h Story HTTP:`, stRes.status);
+
+          // STRICT USER RULE: NEVER publish Instagram Feed Posts — ONLY 24-hour Instagram Stories (media_type: 'STORIES')!
+          if (process.env.IG_BUSINESS_ID && upJson.images?.[0]?.source) {
+            const cStory = await fetch(`https://graph.facebook.com/v21.0/${process.env.IG_BUSINESS_ID}/media`, {
+              method: 'POST',
+              body: new URLSearchParams({ image_url: upJson.images[0].source, media_type: 'STORIES', access_token: process.env.FB_PAGE_ACCESS_TOKEN }),
+            });
+            if (cStory.ok) {
+              const { id: storyCreationId } = await cStory.json();
+              await sleep(4500);
+              const pStory = await fetch(`https://graph.facebook.com/v21.0/${process.env.IG_BUSINESS_ID}/media_publish`, {
+                method: 'POST',
+                body: new URLSearchParams({ creation_id: storyCreationId, access_token: process.env.FB_PAGE_ACCESS_TOKEN }),
+              });
+              console.log(`[${dealEntry.asin}] Instagram 24h Story ONLY HTTP:`, pStory.status);
+            }
+          }
         }
-      } catch (e) { console.warn('FB Page 24h Story warn:', e.message); }
+      } catch (e) { console.warn('Story publish warn:', e.message); }
     }
-  }
-
-  // STRICT USER RULE: NEVER publish Instagram Feed Posts — ONLY 24-hour Instagram Stories (media_type: 'STORIES')!
-  if (process.env.IG_BUSINESS_ID && process.env.FB_PAGE_ACCESS_TOKEN && !recentLaptopStoryExists) {
-    try {
-      const fdIgImg = new FormData();
-      fdIgImg.append('source', new Blob([fs.readFileSync(posterFull)], { type: 'image/jpeg' }), `ig_${dealEntry.asin}.jpg`);
-      fdIgImg.append('published', 'false');
-      fdIgImg.append('access_token', process.env.FB_PAGE_ACCESS_TOKEN);
-      const upIg = await fetch(`https://graph.facebook.com/v21.0/${process.env.FB_PAGE_ID}/photos?fields=images`, { method: 'POST', body: fdIgImg });
-      const igImgJson = upIg.ok ? await upIg.json() : null;
-      const cdnImgUrl = igImgJson?.images?.[0]?.source || dealEntry.posterPublicUrl;
-
-      // Instagram 24-Hr Story / Status ONLY (NEVER Feed Post!)
-      const cStory = await fetch(`https://graph.facebook.com/v21.0/${process.env.IG_BUSINESS_ID}/media`, {
-        method: 'POST',
-        body: new URLSearchParams({ image_url: cdnImgUrl, media_type: 'STORIES', access_token: process.env.FB_PAGE_ACCESS_TOKEN }),
-      });
-      if (cStory.ok) {
-        const { id: storyCreationId } = await cStory.json();
-        await sleep(5000);
-        const pStory = await fetch(`https://graph.facebook.com/v21.0/${process.env.IG_BUSINESS_ID}/media_publish`, {
-          method: 'POST',
-          body: new URLSearchParams({ creation_id: storyCreationId, access_token: process.env.FB_PAGE_ACCESS_TOKEN }),
-        });
-        console.log('Instagram 24h Story ONLY Publish HTTP:', pStory.status);
-      }
-    } catch (e) { console.warn('IG Story Cloud warn:', e.message); }
   }
 
   if (process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_CHANNEL_ID) {
