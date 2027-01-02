@@ -49,7 +49,7 @@ Return STRICT JSON:
   "bullets": ["Short feature 1", "Short feature 2"],
   "captionHook": "1-line Bilingual Telugu+English deal hook <= 80 chars (no URLs)"
 }`;
-  for (const mdl of ['gemini-3.8-flash', 'gemini-2.5-flash', 'gemini-flash-latest']) {
+  for (const mdl of ['gemini-3.8-flash', 'gemini-3.7-flash', 'gemini-3.5-flash', 'gemini-2.5-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash-lite']) {
     try {
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${mdl}:generateContent`, {
         method: 'POST',
