@@ -26,9 +26,9 @@ const SEED_TITLE_KEYS = [
   'comfort morning fresh', 'vim bar superfast', 'godrej fab liquid', 'exo dishwash bar',
 ];
 // Block Amazon's 0.5%-1% Smartphone trap, bullion, gift cards, and cheap household consumables!
-const LOW_COMM_RE = /\b(smartphone|5g mobile|5g phone|iphone \d|galaxy s2|redmi note|gold coin|silver coin|gift card|e-gift|voucher|dishwash|detergent|garbage bag|trash bag|fabric conditioner|floor cleaner|toilet cleaner|soap|shampoo)\b/i;
+const LOW_COMM_RE = /\b(smartphone|5g mobile|5g phone|iphone \d|galaxy s2|redmi note|gold coin|silver coin|gift card|e-gift|voucher|dishwash|detergent|garbage bag|trash bag|fabric conditioner|floor cleaner|toilet cleaner|soap|shampoo|shirt|t-shirt|tshirt|kurta|kurti|saree|lehenga|jeans|trouser|pant|shorts|innerwear|brief|boxer|hipster|lingerie|bra|vest|legging|hoodie|jacket|lipstick|lip gloss|lip balm|kajal|eyeliner|mascara|eyeshadow|foundation|concealer|compact powder|blush|highlighter|primer|nail polish|makeup|sindoor|bindi|flower|flowers|bouquet|garland|toran|artificial plant|bonsai|vase|showpiece|curtain|bedsheet|cushion|pillow)\b/i;
 
-// 90% Verified Live Amazon.in Electronics Sub-Categories + 10% Smart Kitchen Electronic Appliances
+// 100% Pure Verified Amazon.in Electronics & Computer Tech Sub-Categories (ZERO Home Decor / Flowers / Clothing / Makeup!)
 const CATEGORIES = [
   { name: 'TWS Earbuds & Headphones', url: 'https://www.amazon.in/gp/bestsellers/electronics/1388921031' },
   { name: 'Smartwatches & Wearable Tech', url: 'https://www.amazon.in/gp/bestsellers/electronics/11599648031' },
@@ -39,7 +39,7 @@ const CATEGORIES = [
   { name: 'Wi-Fi Routers & Networking Tech', url: 'https://www.amazon.in/gp/bestsellers/computers/1375427031' },
   { name: 'Laptop & Computer Accessories', url: 'https://www.amazon.in/gp/bestsellers/computers/1375248031' },
   { name: 'Chargers, Power & Tech Accessories', url: 'https://www.amazon.in/gp/bestsellers/electronics/1388867031' },
-  { name: 'Kitchen & Home Smart Appliances (9% Comm)', url: 'https://www.amazon.in/gp/bestsellers/kitchen' },
+  { name: 'External SSDs, Drives & Tech Storage', url: 'https://www.amazon.in/gp/bestsellers/computers/1375393031' },
 ];
 
 function makeTitleKey(title) {
