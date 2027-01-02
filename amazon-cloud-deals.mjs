@@ -28,18 +28,18 @@ const SEED_TITLE_KEYS = [
 // Block Amazon's 0.5%-1% Smartphone trap, bullion, gift cards, and cheap household consumables!
 const LOW_COMM_RE = /\b(smartphone|5g mobile|5g phone|iphone \d|galaxy s2|redmi note|gold coin|silver coin|gift card|e-gift|voucher|dishwash|detergent|garbage bag|trash bag|fabric conditioner|floor cleaner|toilet cleaner|soap|shampoo)\b/i;
 
-// 90% High-Payout Electronics, Audio, Wearables, Computer Tech & Smart Electronic Appliances (4% - 9% × High ₹ Ticket!)
+// 90% Verified Live Amazon.in Electronics Sub-Categories + 10% Smart Kitchen Electronic Appliances
 const CATEGORIES = [
-  { name: 'Audio, TWS Earbuds & Speakers', url: 'https://www.amazon.in/gp/bestsellers/electronics/1388921031' },
+  { name: 'TWS Earbuds & Headphones', url: 'https://www.amazon.in/gp/bestsellers/electronics/1388921031' },
   { name: 'Smartwatches & Wearable Tech', url: 'https://www.amazon.in/gp/bestsellers/electronics/11599648031' },
-  { name: 'Computers, Laptop Stands & Peripherals', url: 'https://www.amazon.in/gp/bestsellers/computers' },
-  { name: 'Small Kitchen Electronic Appliances (Up to 9%)', url: 'https://www.amazon.in/gp/bestsellers/kitchen/4951860031' },
-  { name: 'Electronics Movers & Shakers (Viral Tech)', url: 'https://www.amazon.in/gp/movers-and-shakers/electronics' },
-  { name: 'Power Banks, GaN Chargers & Tech Gear', url: 'https://www.amazon.in/gp/bestsellers/electronics/1389402031' },
-  { name: 'Car & Bike Electronic Gadgets (Dashcams/Inflators)', url: 'https://www.amazon.in/gp/bestsellers/automotive/5257496031' },
-  { name: 'Smart Home, Security Cameras & LED Tech', url: 'https://www.amazon.in/gp/bestsellers/electronics/1389375031' },
-  { name: 'Personal Grooming Electronics (Trimmers/Stylers)', url: 'https://www.amazon.in/gp/bestsellers/hpc/1374407031' },
-  { name: 'Laptop Backpacks & Tech Organizers (9% Comm)', url: 'https://www.amazon.in/gp/bestsellers/computers/1375464031' },
+  { name: 'Keyboards, Mice & Input Devices', url: 'https://www.amazon.in/gp/bestsellers/computers/1375412031' },
+  { name: 'Bluetooth Speakers & Home Audio', url: 'https://www.amazon.in/gp/bestsellers/electronics/1389335031' },
+  { name: 'Car & Vehicle Electronics', url: 'https://www.amazon.in/gp/bestsellers/electronics/1389221031' },
+  { name: 'Cameras, Webcams & Action Tech', url: 'https://www.amazon.in/gp/bestsellers/electronics/1388977031' },
+  { name: 'Wi-Fi Routers & Networking Tech', url: 'https://www.amazon.in/gp/bestsellers/computers/1375427031' },
+  { name: 'Laptop & Computer Accessories', url: 'https://www.amazon.in/gp/bestsellers/computers/1375248031' },
+  { name: 'Chargers, Power & Tech Accessories', url: 'https://www.amazon.in/gp/bestsellers/electronics/1388867031' },
+  { name: 'Kitchen & Home Smart Appliances (9% Comm)', url: 'https://www.amazon.in/gp/bestsellers/kitchen' },
 ];
 
 function makeTitleKey(title) {
@@ -137,19 +137,76 @@ if (process.env.FB_PAGE_ID && process.env.FB_PAGE_ACCESS_TOKEN) {
 const browser = await puppeteer.launch({
   executablePath: CHROME,
   headless: true,
-  args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage', '--allow-file-access-from-files'],
+  args: [
+    '--no-sandbox',
+    '--disable-setuid-sandbox',
+    '--disable-dev-shm-usage',
+    '--disable-blink-features=AutomationControlled',
+    '--allow-file-access-from-files',
+  ],
 });
 
 const pickedDeals = [];
+const sparePool = [];
 try {
   const page = await browser.newPage();
   await page.setViewport({ width: 1366, height: 950 });
-  await page.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36');
+  await page.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36');
+  await page.setExtraHTTPHeaders({ 'Accept-Language': 'en-IN,en-GB;q=0.9,en;q=0.8' });
+
+  async function tryAcceptCandidate(fresh, catName) {
+    if (postedSet.has(fresh.asin)) return false;
+    await page.goto(`https://www.amazon.in/dp/${fresh.asin}`, { waitUntil: 'domcontentloaded', timeout: 45000 }).catch(() => {});
+    await sleep(2600);
+
+    await page.evaluate(() => {
+      for (const el of document.querySelectorAll('[id*="ssf"], [class*="ssf"], [id*="wishlist"], .maple-banner')) {
+        el.style.display = 'none';
+      }
+    }).catch(() => {});
+
+    const details = await page.evaluate(() => ({
+      fullTitle: (document.querySelector('#productTitle')?.innerText || '').trim(),
+      priceWhole: (document.querySelector('.a-price-whole')?.innerText || '').replace(/[^\d,]/g, '').trim(),
+      discount: (document.querySelector('.savingsPercentage')?.innerText || '').trim(),
+      reviews: (document.querySelector('#acrCustomerReviewText')?.innerText || '').trim(),
+    })).catch(() => ({}));
+
+    const finalTitle = details.fullTitle || fresh.title;
+    if (LOW_COMM_RE.test(finalTitle)) return false;
+    const numericPrice = parseInt(String(details.priceWhole || '0').replace(/,/g, ''), 10) || 0;
+    if (numericPrice > 0 && numericPrice < MIN_PRICE_INR) return false;
+    const tk = makeTitleKey(finalTitle);
+    if (tk && titleKeysSet.has(tk)) return false;
+
+    const imgHandle = await page.$('#landingImage, #imgTagWrapperId img');
+    if (!imgHandle) return false;
+    const rawProdPng = path.join(POSTERS_DIR, `prod_${fresh.asin}.png`);
+    await imgHandle.screenshot({ path: rawProdPng });
+
+    postedSet.add(fresh.asin);
+    if (tk) titleKeysSet.add(tk);
+
+    pickedDeals.push({
+      asin: fresh.asin,
+      category: catName.replace(/\s*\([^)]*\)/, ''),
+      rank: fresh.rank,
+      rating: fresh.rating,
+      title: finalTitle,
+      priceWhole: details.priceWhole,
+      discount: details.discount,
+      reviews: details.reviews,
+      assocUrl: `https://www.amazon.in/dp/${fresh.asin}?tag=${encodeURIComponent(STORE_ID)}&linkCode=ll1`,
+      rawProdPng,
+    });
+    console.log(`[Cloud Picked ${pickedDeals.length}/${DEALS_PER_RUN}] ${fresh.asin} | ${catName} | ₹${details.priceWhole || '?'} | ${finalTitle.slice(0, 52)}`);
+    return true;
+  }
 
   for (let off = 0; off < CATEGORIES.length && pickedDeals.length < DEALS_PER_RUN; off++) {
     const cat = CATEGORIES[((state.catIndex || 0) + off) % CATEGORIES.length];
     await page.goto(cat.url, { waitUntil: 'domcontentloaded', timeout: 45000 }).catch(() => {});
-    await sleep(3000);
+    await sleep(2800);
 
     const list = await page.evaluate(() => {
       const cards = [...document.querySelectorAll('[data-asin], #gridItemRoot')];
@@ -157,7 +214,7 @@ try {
       for (const c of cards) {
         const asin = c.getAttribute('data-asin') || c.querySelector('[data-asin]')?.getAttribute('data-asin') || (c.innerHTML.match(/\/dp\/([A-Z0-9]{10})/) || [])[1];
         if (!asin || asin.length !== 10) continue;
-        const tEl = c.querySelector('a[href*="/dp/"] span div, img[alt]');
+        const tEl = c.querySelector('a[href*="/dp/"] span div, ._cDEzb_p13n-sc-css-line-clamp-3_g3dy1, img[alt]');
         const title = (tEl?.getAttribute?.('alt') || tEl?.innerText || '').trim();
         if (!title || title.length < 10) continue;
         const rTxt = c.querySelector('span.a-icon-alt')?.textContent || '';
@@ -176,55 +233,20 @@ try {
       const tk = makeTitleKey(x.title);
       if (tk && titleKeysSet.has(tk)) return false;
       return true;
-    }).slice(0, 3);
+    });
 
-    for (const fresh of candidates) {
-      await page.goto(`https://www.amazon.in/dp/${fresh.asin}`, { waitUntil: 'domcontentloaded', timeout: 45000 }).catch(() => {});
-      await sleep(2800);
+    // Save extra candidates in sparePool so we ALWAYS hit 5/5 even if another page throttles!
+    for (const extra of candidates.slice(1, 8)) sparePool.push({ item: extra, catName: cat.name });
 
-      await page.evaluate(() => {
-        for (const el of document.querySelectorAll('[id*="ssf"], [class*="ssf"], [id*="wishlist"], .maple-banner')) {
-          el.style.display = 'none';
-        }
-      }).catch(() => {});
-
-      const details = await page.evaluate(() => ({
-        fullTitle: (document.querySelector('#productTitle')?.innerText || '').trim(),
-        priceWhole: (document.querySelector('.a-price-whole')?.innerText || '').replace(/[^\d,]/g, '').trim(),
-        discount: (document.querySelector('.savingsPercentage')?.innerText || '').trim(),
-        reviews: (document.querySelector('#acrCustomerReviewText')?.innerText || '').trim(),
-      })).catch(() => ({}));
-
-      const finalTitle = details.fullTitle || fresh.title;
-      if (LOW_COMM_RE.test(finalTitle)) continue;
-      const numericPrice = parseInt(String(details.priceWhole || '0').replace(/,/g, ''), 10) || 0;
-      if (numericPrice > 0 && numericPrice < MIN_PRICE_INR) continue;
-      const tk = makeTitleKey(finalTitle);
-      if (tk && titleKeysSet.has(tk)) continue;
-
-      const imgHandle = await page.$('#landingImage, #imgTagWrapperId img');
-      if (!imgHandle) continue;
-      const rawProdPng = path.join(POSTERS_DIR, `prod_${fresh.asin}.png`);
-      await imgHandle.screenshot({ path: rawProdPng });
-
-      postedSet.add(fresh.asin);
-      if (tk) titleKeysSet.add(tk);
-
-      pickedDeals.push({
-        asin: fresh.asin,
-        category: cat.name.replace(/\s*\([^)]*\)/, ''),
-        rank: fresh.rank,
-        rating: fresh.rating,
-        title: finalTitle,
-        priceWhole: details.priceWhole,
-        discount: details.discount,
-        reviews: details.reviews,
-        assocUrl: `https://www.amazon.in/dp/${fresh.asin}?tag=${encodeURIComponent(STORE_ID)}&linkCode=ll1`,
-        rawProdPng,
-      });
-      console.log(`[Cloud Picked ${pickedDeals.length}/${DEALS_PER_RUN}] ${fresh.asin} | ${cat.name} | ${finalTitle.slice(0, 52)}`);
-      break; // Move to next high-commission category so all 5 deals span 5 different categories!
+    for (const fresh of candidates.slice(0, 3)) {
+      if (await tryAcceptCandidate(fresh, cat.name)) break;
     }
+  }
+
+  // Pass 2 Guarantee: Fill any remaining slots up to DEALS_PER_RUN (5) from sparePool!
+  for (const sp of sparePool) {
+    if (pickedDeals.length >= DEALS_PER_RUN) break;
+    await tryAcceptCandidate(sp.item, sp.catName);
   }
 
   if (!pickedDeals.length) throw new Error('No fresh trending Amazon products found');
