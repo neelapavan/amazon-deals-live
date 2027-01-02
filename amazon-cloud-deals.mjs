@@ -266,8 +266,8 @@ try {
 *{box-sizing:border-box;margin:0;padding:0}
 body{width:1080px;height:1920px;overflow:hidden;background:radial-gradient(circle at 50% 32%,#232f3e 0%,#131921 72%,#0b0f14 100%);font-family:'Poppins','Noto Sans Telugu',sans-serif;color:#fff;position:relative}
 .top-bar{position:absolute;top:248px;left:50%;transform:translateX(-50%);background:linear-gradient(90deg,#ff9900,#ff6600);color:#111;padding:12px 36px;border-radius:999px;font-weight:800;font-size:26px;white-space:nowrap}
-.head-te{position:absolute;top:324px;left:56px;right:56px;text-align:center;font-family:'Noto Sans Telugu',sans-serif;font-weight:800;font-size:44px;line-height:1.24;color:#ffd84d}
-.head-en{position:absolute;top:428px;left:64px;right:64px;text-align:center;font-weight:700;font-size:27px;color:#e8f1f8}
+.head-te{position:absolute;top:338px;left:56px;right:56px;text-align:center;font-family:'Noto Sans Telugu',sans-serif;font-weight:800;font-size:43px;line-height:1.24;color:#ffd84d}
+.head-en{position:absolute;top:434px;left:64px;right:64px;text-align:center;font-weight:700;font-size:27px;color:#e8f1f8}
 .card{position:absolute;top:495px;left:74px;width:932px;height:755px;background:#ffffff;border-radius:40px;box-shadow:0 30px 80px rgba(0,0,0,0.65);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:36px 44px;border:5px solid #ff9900}
 .badge-offer{position:absolute;top:-24px;right:36px;background:linear-gradient(135deg,#cc0c39,#a30629);color:#fff;font-weight:800;font-size:27px;padding:10px 26px;border-radius:999px}
 .badge-rate{position:absolute;top:-24px;left:36px;background:#232f3e;color:#ffd84d;border:3px solid #ff9900;font-weight:800;font-size:25px;padding:9px 24px;border-radius:999px}
