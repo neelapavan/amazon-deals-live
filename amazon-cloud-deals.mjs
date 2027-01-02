@@ -385,7 +385,9 @@ footer{text-align:center;font-size:12px;color:#94a3b8;padding:24px 16px}
   fs.writeFileSync(path.join(SITE_DIR, 'index.html'), indexHtml, 'utf8');
   console.log(`Cloud Batch Ready (${newEntries.length} fresh deals): ${newEntries.map((x) => x.asin).join(', ')}`);
 
-  // Publish all 5 fresh deals to Facebook Page + Facebook 24h Status + Instagram 24h Status ONLY (NEVER Instagram Feed Posts!)
+  // Publish all 5 fresh deals to Facebook Deals Page Feed (where caption affiliate URLs are 100% clickable!)
+  // NOTE: Meta's Graph API media_type=STORIES does NOT support clickable Link Stickers (only flat images).
+  // Clickable Link-Sticker Instagram & Facebook Stories + WhatsApp Status are handled via Meta Business Suite Story Composer!
   for (const dealEntry of newEntries) {
     const captionText = `${dealEntry.captionHook}\n👉 ${dealEntry.assocUrl}\n#AmazonFinds #TrendingDeals #ad`;
 
@@ -396,41 +398,8 @@ footer{text-align:center;font-size:12px;color:#94a3b8;padding:24px 16px}
         fd.append('message', captionText);
         fd.append('access_token', process.env.FB_PAGE_ACCESS_TOKEN);
         const fbRes = await fetch(`https://graph.facebook.com/v21.0/${process.env.FB_PAGE_ID}/photos`, { method: 'POST', body: fd });
-        console.log(`[${dealEntry.asin}] Facebook Page Post HTTP:`, fbRes.status);
+        console.log(`[${dealEntry.asin}] Facebook Page Post (clickable link) HTTP:`, fbRes.status);
       } catch (e) { console.warn('FB Page Feed warn:', e.message); }
-
-      try {
-        const fdUnpub = new FormData();
-        fdUnpub.append('source', new Blob([fs.readFileSync(dealEntry.posterFull)], { type: 'image/jpeg' }), `story_${dealEntry.asin}.jpg`);
-        fdUnpub.append('published', 'false');
-        fdUnpub.append('access_token', process.env.FB_PAGE_ACCESS_TOKEN);
-        const upRes = await fetch(`https://graph.facebook.com/v21.0/${process.env.FB_PAGE_ID}/photos?fields=id,images`, { method: 'POST', body: fdUnpub });
-        if (upRes.ok) {
-          const upJson = await upRes.json();
-          const stRes = await fetch(`https://graph.facebook.com/v21.0/${process.env.FB_PAGE_ID}/photo_stories`, {
-            method: 'POST',
-            body: new URLSearchParams({ photo_id: upJson.id, access_token: process.env.FB_PAGE_ACCESS_TOKEN }),
-          });
-          console.log(`[${dealEntry.asin}] Facebook 24h Story HTTP:`, stRes.status);
-
-          // STRICT USER RULE: NEVER publish Instagram Feed Posts — ONLY 24-hour Instagram Stories (media_type: 'STORIES')!
-          if (process.env.IG_BUSINESS_ID && upJson.images?.[0]?.source) {
-            const cStory = await fetch(`https://graph.facebook.com/v21.0/${process.env.IG_BUSINESS_ID}/media`, {
-              method: 'POST',
-              body: new URLSearchParams({ image_url: upJson.images[0].source, media_type: 'STORIES', access_token: process.env.FB_PAGE_ACCESS_TOKEN }),
-            });
-            if (cStory.ok) {
-              const { id: storyCreationId } = await cStory.json();
-              await sleep(4500);
-              const pStory = await fetch(`https://graph.facebook.com/v21.0/${process.env.IG_BUSINESS_ID}/media_publish`, {
-                method: 'POST',
-                body: new URLSearchParams({ creation_id: storyCreationId, access_token: process.env.FB_PAGE_ACCESS_TOKEN }),
-              });
-              console.log(`[${dealEntry.asin}] Instagram 24h Story ONLY HTTP:`, pStory.status);
-            }
-          }
-        }
-      } catch (e) { console.warn('Story publish warn:', e.message); }
     }
   }
 
