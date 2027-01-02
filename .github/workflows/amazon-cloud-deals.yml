@@ -19,6 +19,14 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+
+      - name: Restore persisted Storefront state from storefront-data branch
+        run: |
+          git fetch origin storefront-data:storefront-data 2>/dev/null || true
+          if git show-ref --verify --quiet refs/heads/storefront-data; then
+            git checkout storefront-data -- site/ 2>/dev/null || true
+          fi
+
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -41,14 +49,15 @@ jobs:
           PUBLIC_SITE_URL: 'https://neelapavan.github.io/amazon-deals-live'
         run: node amazon-cloud-deals.mjs
 
-      - name: Commit updated Deals Storefront back to main
+      - name: Persist updated Deals Storefront to storefront-data branch (keeps main on human commit so schedule cron never pauses!)
         run: |
           git config user.name "neelapavan"
           git config user.email "neelapavan@users.noreply.github.com"
+          git checkout -B storefront-data
           git add site/
           if ! git diff --cached --quiet; then
-            git commit -m "Auto-publish trending Amazon deal"
-            git push
+            git commit -m "Auto-publish 5 trending Electronics deals"
+            git push -f origin storefront-data
           fi
 
       - name: Deploy Live Deals Storefront to GitHub Pages
