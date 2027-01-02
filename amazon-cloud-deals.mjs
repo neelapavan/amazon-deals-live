@@ -15,7 +15,7 @@ const CHROME = process.env.CHROME_BIN || (process.platform === 'win32' ? 'C:\\Pr
 const GEMINI_KEY = (process.env.GEMINI_API_KEY || '').trim();
 const PUBLIC_SITE_URL = process.env.PUBLIC_SITE_URL || 'https://neelapavan.github.io/amazon-deals-live';
 
-const DEALS_PER_RUN = 5;
+const DEALS_PER_RUN = 2;
 const MIN_PRICE_INR = 349; // Skip cheap ₹99-₹299 items so every sale earns meaningful ₹₹₹ commission!
 const SEED_POSTED_ASINS = [
   'B0821PN8L4', 'B0FMDL81GS', 'B0GPN9R146', 'B098NS6PVG',
