@@ -265,22 +265,22 @@ try {
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{width:1080px;height:1920px;overflow:hidden;background:radial-gradient(circle at 50% 32%,#232f3e 0%,#131921 72%,#0b0f14 100%);font-family:'Poppins','Noto Sans Telugu',sans-serif;color:#fff;position:relative}
-.top-bar{position:absolute;top:114px;left:50%;transform:translateX(-50%);background:linear-gradient(90deg,#ff9900,#ff6600);color:#111;padding:14px 40px;border-radius:999px;font-weight:800;font-size:28px;white-space:nowrap}
-.head-te{position:absolute;top:202px;left:56px;right:56px;text-align:center;font-family:'Noto Sans Telugu',sans-serif;font-weight:800;font-size:48px;line-height:1.26;color:#ffd84d}
-.head-en{position:absolute;top:330px;left:64px;right:64px;text-align:center;font-weight:700;font-size:30px;color:#e8f1f8}
-.card{position:absolute;top:415px;left:74px;width:932px;height:955px;background:#ffffff;border-radius:44px;box-shadow:0 30px 80px rgba(0,0,0,0.65);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:44px 48px;border:5px solid #ff9900}
-.badge-offer{position:absolute;top:-26px;right:38px;background:linear-gradient(135deg,#cc0c39,#a30629);color:#fff;font-weight:800;font-size:30px;padding:12px 30px;border-radius:999px}
-.badge-rate{position:absolute;top:-26px;left:38px;background:#232f3e;color:#ffd84d;border:3px solid #ff9900;font-weight:800;font-size:28px;padding:10px 26px;border-radius:999px}
-.prod-img-wrap{width:100%;height:640px;display:flex;align-items:center;justify-content:center;margin-top:20px}
-.prod-img-wrap img{max-width:92%;max-height:610px;object-fit:contain}
-.prod-title{color:#131921;font-weight:700;font-size:28px;line-height:1.35;text-align:center;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;width:100%}
-.price-pill{margin-top:12px;background:#fff4e0;border:3px solid #ff9900;color:#b12704;font-weight:800;font-size:36px;padding:10px 36px;border-radius:20px}
-.bullets{position:absolute;top:1410px;left:74px;right:74px;display:flex;gap:22px;justify-content:center}
-.b-chip{background:rgba(255,255,255,0.1);border:2px solid rgba(255,153,0,0.6);border-radius:20px;padding:14px 26px;font-weight:700;font-size:26px;color:#ffd84d}
-.cta{position:absolute;bottom:135px;left:64px;right:64px;background:linear-gradient(90deg,#ffd814,#ffa41c);color:#111;border-radius:30px;padding:24px 30px;text-align:center}
-.cta-t1{font-family:'Noto Sans Telugu',sans-serif;font-weight:800;font-size:36px}
-.cta-t2{font-weight:800;font-size:25px;color:#232f3e;margin-top:6px}
-.disc{position:absolute;bottom:68px;left:0;right:0;text-align:center;font-size:21px;color:rgba(255,255,255,0.65)}
+.top-bar{position:absolute;top:248px;left:50%;transform:translateX(-50%);background:linear-gradient(90deg,#ff9900,#ff6600);color:#111;padding:12px 36px;border-radius:999px;font-weight:800;font-size:26px;white-space:nowrap}
+.head-te{position:absolute;top:324px;left:56px;right:56px;text-align:center;font-family:'Noto Sans Telugu',sans-serif;font-weight:800;font-size:44px;line-height:1.24;color:#ffd84d}
+.head-en{position:absolute;top:428px;left:64px;right:64px;text-align:center;font-weight:700;font-size:27px;color:#e8f1f8}
+.card{position:absolute;top:495px;left:74px;width:932px;height:755px;background:#ffffff;border-radius:40px;box-shadow:0 30px 80px rgba(0,0,0,0.65);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:36px 44px;border:5px solid #ff9900}
+.badge-offer{position:absolute;top:-24px;right:36px;background:linear-gradient(135deg,#cc0c39,#a30629);color:#fff;font-weight:800;font-size:27px;padding:10px 26px;border-radius:999px}
+.badge-rate{position:absolute;top:-24px;left:36px;background:#232f3e;color:#ffd84d;border:3px solid #ff9900;font-weight:800;font-size:25px;padding:9px 24px;border-radius:999px}
+.prod-img-wrap{width:100%;height:485px;display:flex;align-items:center;justify-content:center;margin-top:14px}
+.prod-img-wrap img{max-width:90%;max-height:465px;object-fit:contain}
+.prod-title{color:#131921;font-weight:700;font-size:26px;line-height:1.32;text-align:center;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;width:100%}
+.price-pill{margin-top:10px;background:#fff4e0;border:3px solid #ff9900;color:#b12704;font-weight:800;font-size:33px;padding:8px 32px;border-radius:18px}
+.bullets{position:absolute;top:1278px;left:64px;right:64px;display:flex;gap:18px;justify-content:center}
+.b-chip{background:rgba(255,255,255,0.1);border:2px solid rgba(255,153,0,0.6);border-radius:18px;padding:11px 22px;font-weight:700;font-size:23px;color:#ffd84d}
+.cta{position:absolute;top:1375px;left:84px;right:84px;background:linear-gradient(90deg,#ffd814,#ffa41c);color:#111;border-radius:26px;padding:16px 26px;text-align:center}
+.cta-t1{font-family:'Noto Sans Telugu',sans-serif;font-weight:800;font-size:32px}
+.cta-t2{font-weight:800;font-size:23px;color:#232f3e;margin-top:4px}
+.disc{position:absolute;top:1508px;left:0;right:0;text-align:center;font-size:19px;color:rgba(255,255,255,0.58)}
 </style></head><body>
   <div class="top-bar">🛒 AMAZON INDIA TRENDING FIND</div>
   <div class="head-te">${esc(copy.headlineTe)}</div>
