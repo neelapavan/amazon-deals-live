@@ -70,6 +70,13 @@ Return STRICT JSON:
 }
 
 const state = readJson(STATE_FILE, { deals: [], catIndex: 0 });
+if (process.env.GITHUB_EVENT_NAME === 'schedule' && state.deals?.[0]?.postedAt) {
+  const ageMs = Date.now() - Date.parse(state.deals[0].postedAt);
+  if (ageMs >= 0 && ageMs < 2 * 3600 * 1000) {
+    console.log(`Primary cron window already published a deal ${Math.round(ageMs / 60000)}m ago — backup tick exiting cleanly.`);
+    process.exit(0);
+  }
+}
 const postedSet = new Set((state.deals || []).map((d) => d.asin));
 
 const browser = await puppeteer.launch({
