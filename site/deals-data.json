@@ -1,6 +1,22 @@
 {
   "deals": [
     {
+      "asin": "B0GPN9R146",
+      "category": "Smart Home & Organizers",
+      "rank": "#1",
+      "rating": 4,
+      "title": "Happi Planet Magic Eraser | Pack of 4 | No Scratch Multi-Surface Cleaning Sponge | Removes 100+ Tough Stains | Just Add Water | Walls, Kitchen, Bathroom, Shoes & Switch Boards",
+      "priceWhole": "201",
+      "discount": "-33%",
+      "headlineTe": "ప్రతి ఇంటికి కావాల్సిన అమెజాన్ బెస్ట్ సెల్లర్!",
+      "subEn": "Happi Planet Magic Eraser | Pack of 4 | No Scratch Multi",
+      "captionHook": "🔥 -33% OFF Amazon Trending Deal!",
+      "assocUrl": "https://www.amazon.in/dp/B0GPN9R146?tag=pavan1999087-21&linkCode=ll1",
+      "posterRel": "posters/deal_B0GPN9R146.jpg",
+      "posterPublicUrl": "https://neelapavan.github.io/amazon-deals-live/posters/deal_B0GPN9R146.jpg",
+      "postedAt": "2027-01-02T10:57:29.477Z"
+    },
+    {
       "asin": "B098NS6PVG",
       "category": "Computers & Tech Accessories",
       "rank": "#1",
@@ -81,5 +97,5 @@
       "postedAt": "2027-01-01T15:49:27.393Z"
     }
   ],
-  "catIndex": 5
+  "catIndex": 6
 }
